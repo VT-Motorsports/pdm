@@ -9,7 +9,7 @@ LOG_MODULE_REGISTER(mux_adc);
 
 int MuxAdcChannel::init(GpioPin *s0, GpioPin *s1, AdcChannel *adc, const char *name)
 {
-    if (!s0 || !s1 || !adc)
+    if (!s0 || !s1 || !adc || !s0->is_initialized() || !s1->is_initialized())
     {
         LOG_ERR("[mux %s] NULL argument passed to init", name);
         return -1;
@@ -21,8 +21,9 @@ int MuxAdcChannel::init(GpioPin *s0, GpioPin *s1, AdcChannel *adc, const char *n
     name_ = name;
 
     /* Park select lines at channel 0 on startup */
-    s0_->set(false);
-    s1_->set(false);
+    int ret = select(0);
+    if (ret != 0)
+        return ret;
 
     initialized_ = true;
     LOG_INF("[mux %s] initialized", name_);
@@ -31,14 +32,19 @@ int MuxAdcChannel::init(GpioPin *s0, GpioPin *s1, AdcChannel *adc, const char *n
 
 /* -------------------------------------------------------------------------- */
 
-void MuxAdcChannel::select(uint8_t channel)
+int MuxAdcChannel::select(uint8_t channel)
 {
     /* channel is 2 bits: bit0 → S0, bit1 → S1 */
-    s0_->set(channel & 0x01U);
-    s1_->set((channel >> 1U) & 0x01U);
+    int ret = s0_->set(channel & 0x01U);
+    if (ret != 0)
+        return ret;
+    ret = s1_->set((channel >> 1U) & 0x01U);
+    if (ret != 0)
+        return ret;
 
-    /* Wait for signal to settle through mux + any RC filter */
+    /* Wait for signal to settle through mux + the 220 pF sense filter. */
     k_busy_wait(SETTLE_US);
+    return 0;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -56,7 +62,8 @@ int16_t MuxAdcChannel::read_raw(uint8_t channel)
         return -1;
     }
 
-    select(channel);
+    if (select(channel) != 0)
+        return -1;
     return adc_->read_raw();
 }
 
@@ -75,6 +82,14 @@ float MuxAdcChannel::read_voltage(uint8_t channel)
         return -1.0f;
     }
 
-    select(channel);
+    if (select(channel) != 0)
+        return -1.0f;
     return adc_->read_voltage();
+}
+
+float MuxAdcChannel::voltage_from_raw(int16_t raw) const
+{
+    if (!initialized_ || !adc_)
+        return -1.0f;
+    return adc_->voltage_from_raw(raw);
 }

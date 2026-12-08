@@ -11,7 +11,7 @@ class System
     static constexpr size_t HEAP_SIZE = 2048;
     static constexpr int DIAG_THREAD_STACK_SIZE = 1024;
     static constexpr int DIAG_THREAD_PRIORITY = 5;
-    static constexpr int DIAG_PERIOD_MS = 1000;
+    static constexpr int DIAG_PERIOD_MS = 100;
 
     struct k_heap heap_;
     struct k_thread diag_thread_;

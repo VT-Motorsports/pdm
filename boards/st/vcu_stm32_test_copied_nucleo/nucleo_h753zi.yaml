@@ -14,7 +14,6 @@ supported:
   - gpio
   - counter
   - i2c
-  - pwm
   - adc
   - netif:eth
   - spi

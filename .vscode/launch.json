@@ -9,7 +9,7 @@
             "type": "cortex-debug",
             "runToEntryPoint": "main",
             "servertype": "openocd",
-            "device": "STM32H753VI",
+            "device": "STM32H753ZI",
             "interface": "swd",
             "configFiles": [
                 "interface/stlink.cfg",

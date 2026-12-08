@@ -4,14 +4,15 @@
  */
 
 /dts-v1/;
+/* STM32H753ZIT6 SOM V1.2 with the revised PDM carrier. */
 #include <st/h7/stm32h753Xi.dtsi>
-#include <st/h7/stm32h753vitx-pinctrl.dtsi>
+#include <st/h7/stm32h753zitx-pinctrl.dtsi>
 #include <zephyr/dt-bindings/input/input-event-codes.h>
 #include <zephyr/dt-bindings/gpio/gpio.h>
 
 / {
-	model = "Custom PDM STM32H753VIT6 Board";
-	compatible = "st,stm32h753vi";
+	model = "Custom PDM STM32H753ZIT6 SOM V1.2";
+	compatible = "st,stm32h753zi";
 
 	chosen {
 		zephyr,console    = &usart3;
@@ -22,32 +23,20 @@
 		zephyr,canbus     = &fdcan1;
 	};
 
-	/* ------------------------------------------------------------------ */
-	/* Status LEDs                                                          */
-	/* ------------------------------------------------------------------ */
+	zephyr,user {
+		io-channels = <&adc1 4>, <&adc1 5>, <&adc1 11>, <&adc1 8>, <&adc1 10>, <&adc1 19>, <&adc1 18>, <&adc1 16>, <&adc1 17>, <&adc1 14>, <&adc1 15>, <&adc3 0>, <&adc3 1>;
+		io-channel-names = "i_pump1", "i_pump2", "i_rad1_prot", "i_1a_limit1", "i_1a_limit2", "i_5a_limit", "i_10a_limit", "i_tire_temp1", "i_tire_temp2", "i_tire_temp3", "i_tire_temp4", "i_rad2_prot", "i_st_wheel";
+	};
+
 	leds {
 		compatible = "gpio-leds";
-		err_led_yellow: led_0 {
-			gpios = <&gpioe 2 GPIO_ACTIVE_HIGH>;
-			label = "ERR LED Yellow";
-		};
-		err_led_orange: led_1 {
-			gpios = <&gpioe 3 GPIO_ACTIVE_HIGH>;
-			label = "ERR LED Orange";
-		};
-		err_led_red: led_2 {
-			gpios = <&gpioe 4 GPIO_ACTIVE_HIGH>;
-			label = "ERR LED Red";
-		};
-		err_led_blue: led_3 {
-			gpios = <&gpioe 5 GPIO_ACTIVE_HIGH>;
-			label = "ERR LED Blue";
-		};
-		err_led_green: led_4 {
-			gpios = <&gpioe 6 GPIO_ACTIVE_HIGH>;
-			label = "ERR LED Green";
-		};
+		err_led_yellow: led_2 { gpios = <&gpioe 2 GPIO_ACTIVE_HIGH>; };
+		err_led_orange: led_3 { gpios = <&gpioe 3 GPIO_ACTIVE_HIGH>; };
+		err_led_red: led_4 { gpios = <&gpioe 4 GPIO_ACTIVE_HIGH>; };
+		err_led_red_orange: led_5 { gpios = <&gpioe 5 GPIO_ACTIVE_HIGH>; };
+		err_led_green: led_6 { gpios = <&gpioe 6 GPIO_ACTIVE_HIGH>; };
 	};
+
 
 	/* ------------------------------------------------------------------ */
 	/* Power Gate Outputs                                                   */
@@ -56,85 +45,90 @@
 		compatible = "gpio-leds";
 
 		spare_1a_gate2: spare_1a_gate2 {
-			gpios = <&gpiod 7 GPIO_ACTIVE_HIGH>;
+			gpios = <&gpiob 15 GPIO_ACTIVE_HIGH>;
 			label = "Spare 1A Gate 2";
 		};
 		strain_gate: strain_gate {
-			gpios = <&gpiod 6 GPIO_ACTIVE_HIGH>;
+			gpios = <&gpiob 10 GPIO_ACTIVE_HIGH>;
 			label = "Strain Gate";
 		};
 		emeter_gate: emeter_gate {
-			gpios = <&gpiod 5 GPIO_ACTIVE_HIGH>;
+			gpios = <&gpiob 11 GPIO_ACTIVE_HIGH>;
 			label = "EMeter Gate";
 		};
 		bms_gate: bms_gate {
-			gpios = <&gpiod 4 GPIO_ACTIVE_HIGH>;
+			gpios = <&gpiob 12 GPIO_ACTIVE_HIGH>;
 			label = "BMS Gate";
 		};
 		imd_gate: imd_gate {
-			gpios = <&gpiod 3 GPIO_ACTIVE_HIGH>;
+			gpios = <&gpioe 13 GPIO_ACTIVE_HIGH>;
 			label = "IMD Gate";
 		};
 		sd_gate: sd_gate {
-			gpios = <&gpiod 2 GPIO_ACTIVE_HIGH>;
+			gpios = <&gpioe 14 GPIO_ACTIVE_HIGH>;
 			label = "SD Gate";
 		};
 		rad2_gate: rad2_gate {
-			gpios = <&gpiod 1 GPIO_ACTIVE_HIGH>;
+			gpios = <&gpiog 3 GPIO_ACTIVE_HIGH>;
 			label = "Rad2 Gate";
 		};
 		spare_1a_gate: spare_1a_gate {
-			gpios = <&gpioa 8 GPIO_ACTIVE_HIGH>;
+			gpios = <&gpioe 12 GPIO_ACTIVE_HIGH>;
 			label = "Spare 1A Gate";
 		};
 		spare_5a_gate: spare_5a_gate {
-			gpios = <&gpioc 9 GPIO_ACTIVE_HIGH>;
+			gpios = <&gpioe 11 GPIO_ACTIVE_HIGH>;
 			label = "Spare 5A Gate";
 		};
 		spare_5a_gate2: spare_5a_gate2 {
-			gpios = <&gpiob 15 GPIO_ACTIVE_HIGH>;
+			gpios = <&gpiob 14 GPIO_ACTIVE_HIGH>;
 			label = "Spare 5A Gate 2";
 		};
 		bspd_gate: bspd_gate {
-			gpios = <&gpiob 14 GPIO_ACTIVE_HIGH>;
+			gpios = <&gpioe 10 GPIO_ACTIVE_HIGH>;
 			label = "BSPD Gate";
 		};
 		dash_gate: dash_gate {
-			gpios = <&gpiob 13 GPIO_ACTIVE_HIGH>;
+			gpios = <&gpioe 15 GPIO_ACTIVE_HIGH>;
 			label = "Dash Gate";
 		};
 		pump1_gate: pump1_gate {
-			gpios = <&gpiob 12 GPIO_ACTIVE_HIGH>;
+			gpios = <&gpioc 6 GPIO_ACTIVE_HIGH>;
 			label = "Pump 1 Gate";
 		};
 		rad1_gate: rad1_gate {
-			gpios = <&gpiob 11 GPIO_ACTIVE_HIGH>;
+			gpios = <&gpiog 4 GPIO_ACTIVE_HIGH>;
 			label = "Rad 1 Gate";
 		};
 		fan4_gate: fan4_gate {
-			gpios = <&gpiob 10 GPIO_ACTIVE_HIGH>;
+			gpios = <&gpiog 5 GPIO_ACTIVE_HIGH>;
 			label = "Fan 4 Gate";
 		};
 		fan3_gate: fan3_gate {
-			gpios = <&gpioe 15 GPIO_ACTIVE_HIGH>;
+			gpios = <&gpiod 15 GPIO_ACTIVE_HIGH>;
 			label = "Fan 3 Gate";
 		};
 		fan2_gate: fan2_gate {
-			gpios = <&gpioe 14 GPIO_ACTIVE_HIGH>;
+			gpios = <&gpiod 14 GPIO_ACTIVE_HIGH>;
 			label = "Fan 2 Gate";
 		};
 		vcu_gate: vcu_gate {
-			gpios = <&gpioe 12 GPIO_ACTIVE_HIGH>;
+			gpios = <&gpiog 7 GPIO_ACTIVE_HIGH>;
 			label = "VCU Gate";
 		};
 		fan1_gate: fan1_gate {
-			gpios = <&gpioe 10 GPIO_ACTIVE_HIGH>;
+			gpios = <&gpiog 2 GPIO_ACTIVE_HIGH>;
 			label = "Fan 1 Gate";
 		};
 		pump2_gate: pump2_gate {
-			gpios = <&gpiob 2 GPIO_ACTIVE_HIGH>;
+			gpios = <&gpiog 8 GPIO_ACTIVE_HIGH>;
 			label = "Pump 2 Gate";
 		};
+		st_wheel_gate: st_wheel_gate { gpios = <&gpiob 13 GPIO_ACTIVE_HIGH>; };
+		tire_temp1_gate: tire_temp1_gate { gpios = <&gpiod 11 GPIO_ACTIVE_HIGH>; };
+		tire_temp2_gate: tire_temp2_gate { gpios = <&gpiod 10 GPIO_ACTIVE_HIGH>; };
+		tire_temp3_gate: tire_temp3_gate { gpios = <&gpiod 13 GPIO_ACTIVE_HIGH>; };
+		tire_temp4_gate: tire_temp4_gate { gpios = <&gpiod 12 GPIO_ACTIVE_HIGH>; };
 	};
 
 	/* ------------------------------------------------------------------ */
@@ -144,149 +138,71 @@
 		compatible = "gpio-leds";
 
 		mux_s1_0: mux_s1_0 {
-			gpios = <&gpioc 6 GPIO_ACTIVE_HIGH>;
+			gpios = <&gpioc 14 GPIO_ACTIVE_HIGH>;
 			label = "MUX S1-0";
 		};
 		mux_s1_1: mux_s1_1 {
-			gpios = <&gpiod 15 GPIO_ACTIVE_HIGH>;
+			gpios = <&gpioc 15 GPIO_ACTIVE_HIGH>;
 			label = "MUX S1-1";
 		};
 		mux_s2_0: mux_s2_0 {
-			gpios = <&gpiod 14 GPIO_ACTIVE_HIGH>;
+			gpios = <&gpiof 0 GPIO_ACTIVE_HIGH>;
 			label = "MUX S2-0";
 		};
 		mux_s2_1: mux_s2_1 {
-			gpios = <&gpiod 13 GPIO_ACTIVE_HIGH>;
+			gpios = <&gpioe 0 GPIO_ACTIVE_HIGH>;
 			label = "MUX S2-1";
 		};
 		mux_s3_0: mux_s3_0 {
-			gpios = <&gpiod 11 GPIO_ACTIVE_HIGH>;
+			gpios = <&gpioe 1 GPIO_ACTIVE_HIGH>;
 			label = "MUX S3-0";
 		};
 		mux_s3_1: mux_s3_1 {
-			gpios = <&gpiod 10 GPIO_ACTIVE_HIGH>;
+			gpios = <&gpioc 13 GPIO_ACTIVE_HIGH>;
 			label = "MUX S3-1";
 		};
 		mux_s4_1: mux_s4_1 {
-			gpios = <&gpioe 8 GPIO_ACTIVE_HIGH>;
+			gpios = <&gpiob 7 GPIO_ACTIVE_HIGH>;
 			label = "MUX S4-1";
 		};
 		mux_s4_0: mux_s4_0 {
-			gpios = <&gpioe 7 GPIO_ACTIVE_HIGH>;
+			gpios = <&gpiob 4 GPIO_ACTIVE_HIGH>;
 			label = "MUX S4-0";
 		};
 	};
 
-	/* ------------------------------------------------------------------ */
-	/* Debug GPIOs                                                          */
-	/* ------------------------------------------------------------------ */
-	debug_signals {
-		compatible = "gpio-leds";
 
-		debug1: debug1 {
-			gpios = <&gpiod 0 GPIO_ACTIVE_HIGH>;
-			label = "Debug1";
-		};
-		debug2: debug2 {
-			gpios = <&gpioc 12 GPIO_ACTIVE_HIGH>;
-			label = "Debug2";
-		};
-	};
-
-	pwm_outputs {
-		compatible = "pwm-leds";
-
-		pwm_out_rad2:  pwm_rad2  { pwms = <&pwm1 1 2000000 0>; };  /* 500Hz  = 2,000,000ns */
-		pwm_out_pump1: pwm_pump1 { pwms = <&pwm1 2 2000000 0>; };  /* 500Hz  = 2,000,000ns */
-		pwm_out_pump2: pwm_pump2 { pwms = <&pwm1 4 2000000 0>; };  /* 500Hz  = 2,000,000ns */
-		pwm_out_fan1:  pwm_fan1  { pwms = <&pwm2 1 40000   0>; };  /* 25kHz  = 40,000ns    */
-		pwm_out_fan2:  pwm_fan2  { pwms = <&pwm2 3 40000   0>; };  /* 25kHz  = 40,000ns    */
-		pwm_out_fan3:  pwm_fan3  { pwms = <&pwm3 1 40000   0>; };  /* 25kHz  = 40,000ns    */
-		pwm_out_rad1:  pwm_rad1  { pwms = <&pwm3 2 40000   0>; };  /* 25kHz  = 40,000ns    */
-		pwm_out_fan4:  pwm_fan4  { pwms = <&pwm3 3 40000   0>; };  /* 25kHz  = 40,000ns    */
-    	};
-
-	/* ------------------------------------------------------------------ */
-	/* Aliases                                                              */
-	/* ------------------------------------------------------------------ */
-	aliases {
-		/* LEDs */
-		led0 = &err_led_yellow;
-		led1 = &err_led_orange;
-		led2 = &err_led_red;
-		led3 = &err_led_blue;
-		led4 = &err_led_green;
-
-		/* Gates */
-		spare-1a-gate2  = &spare_1a_gate2;
-		strain-gate     = &strain_gate;
-		emeter-gate     = &emeter_gate;
-		bms-gate        = &bms_gate;
-		imd-gate        = &imd_gate;
-		sd-gate         = &sd_gate;
-		rad2-gate       = &rad2_gate;
-		spare-1a-gate   = &spare_1a_gate;
-		spare-5a-gate   = &spare_5a_gate;
-		spare-5a-gate2  = &spare_5a_gate2;
-		bspd-gate       = &bspd_gate;
-		dash-gate       = &dash_gate;
-		pump1-gate      = &pump1_gate;
-		rad1-gate       = &rad1_gate;
-		fan4-gate       = &fan4_gate;
-		fan3-gate       = &fan3_gate;
-		fan2-gate       = &fan2_gate;
-		vcu-gate        = &vcu_gate;
-		fan1-gate       = &fan1_gate;
-		pump2-gate      = &pump2_gate;
-
-		/* MUX selects */
-		mux-s1-0 = &mux_s1_0;
-		mux-s1-1 = &mux_s1_1;
-		mux-s2-0 = &mux_s2_0;
-		mux-s2-1 = &mux_s2_1;
-		mux-s3-0 = &mux_s3_0;
-		mux-s3-1 = &mux_s3_1;
-		mux-s4-1 = &mux_s4_1;
-		mux-s4-0 = &mux_s4_0;
-
-		/* PWM */
-		pwm-rad2  = &pwm_out_rad2;
-		pwm-pump1 = &pwm_out_pump1;
-		pwm-pump2 = &pwm_out_pump2;
-		pwm-fan1  = &pwm_out_fan1;
-		pwm-fan2  = &pwm_out_fan2;
-		pwm-fan3  = &pwm_out_fan3;
-		pwm-rad1  = &pwm_out_rad1;
-		pwm-fan4  = &pwm_out_fan4;
-
-	};
 };
 
 /* ====================================================================== */
 /* Clocks                                                                  */
 /* ====================================================================== */
 
-&clk_hsi {
+&clk_hse {
+	hse-bypass;
+	clock-frequency = <DT_FREQ_M(25)>;
 	status = "okay";
 };
 
 &pll {
-	div-m = <16>;    /* 64 MHz / 16 =   4 MHz ref             */
-	mul-n = <240>;   /*  4 MHz × 240 = 960 MHz VCO            */
-	div-p = <2>;     /* 960 / 2 = 480 MHz (SYSCLK)            */
-	div-q = <2>;     /* 960 / 2 = 480 MHz                     */
-	div-r = <2>;     /* 960 / 2 = 480 MHz                     */
-	clocks = <&clk_hsi>;
+	/* 25 MHz / 5 * 192 / 2 = 480 MHz SYSCLK. */
+	div-m = <5>;
+	mul-n = <192>;
+	div-p = <2>;
+	div-q = <2>;
+	div-r = <2>;
+	clocks = <&clk_hse>;
 	status = "okay";
 };
 
 &pll2 {
-	div-m = <32>;    /* 64 MHz / 32 =   2 MHz ref             */
-	mul-n = <120>;   /*  2 MHz × 120 = 240 MHz VCO            */
-	div-p = <2>;     /* 240 / 2 = 120 MHz                     */
-	div-q = <3>;     /* 240 / 3 =  80 MHz (FDCAN clock)       */
-	div-r = <2>;     /* 240 / 2 = 120 MHz                     */
-	clocks = <&clk_hsi>;
+	/* 25 MHz / 5 * 48: P=120 MHz, Q=80 MHz FDCAN. */
+	div-m = <5>;
+	mul-n = <48>;
+	div-p = <2>;
+	div-q = <3>;
+	div-r = <2>;
+	clocks = <&clk_hse>;
 	status = "okay";
 };
 
@@ -311,6 +227,8 @@
 &gpioc { status = "okay"; };
 &gpiod { status = "okay"; };
 &gpioe { status = "okay"; };
+&gpiof { status = "okay"; };
+&gpiog { status = "okay"; };
 
 /* ====================================================================== */
 /* USART3  — PD8 TX / PD9 RX                                              */
@@ -335,240 +253,130 @@
 	status = "okay";
 };
 
-/* ====================================================================== */
-/* PWM                                                                     */
-/* ====================================================================== */
-
-/* TIM1 — Rad2 PWM (PE9/CH1), Pump1 PWM (PE11/CH2), Pump2 PWM (PE13/CH4) */
-&timers1 {
-	st,prescaler = <479>;  /* 480 MHz / 480 = 1 MHz timer clock */
-	status = "okay";
-
-	pwm1: pwm {
-		pinctrl-0 = <&tim1_ch1_pe9 &tim1_ch2_pe11 &tim1_ch4_pe13>;
-		pinctrl-names = "default";
-		status = "okay";
-	};
-};
-
-/* TIM2 — Fan1 PWM (PA0/CH1), Fan2 PWM (PA2/CH3) */
-&timers2 {
-	st,prescaler = <479>;
-	status = "okay";
-
-	pwm2: pwm {
-		pinctrl-0 = <&tim2_ch1_pa0 &tim2_ch3_pa2>;
-		pinctrl-names = "default";
-		status = "okay";
-	};
-};
-
-/* TIM3 — Fan3 PWM (PA6/CH1), Rad1 PWM (PA7/CH2), Fan4 PWM (PB0/CH3) */
-&timers3 {
-	st,prescaler = <479>;
-	status = "okay";
-
-	pwm3: pwm {
-		pinctrl-0 = <&tim3_ch1_pa6 &tim3_ch2_pa7 &tim3_ch3_pb0>;
-		pinctrl-names = "default";
-		status = "okay";
-	};
-};
-
-
-/* ====================================================================== */
-/* ADC1/2 shared channels                                                  */
-/*   PA4  — I_10A_Limit  (ADC12_INP18)                                    */
-/*   PA5  — I_5A_Limit   (ADC12_INP19)                                    */
-/*   PB1  — I_Pump2      (ADC12_INP5)                                     */
-/*   PC1  — I_Rad1_Prot  (ADC123_INP11)                                   */
-/*   PC4  — I_Pump1      (ADC12_INP4)                                      */
-/*   PC5  — I_1a_Limit1  (ADC12_INP8)                                     */
-/*   PC0  — I_1a_Limit2  (ADC123_INP10)                                     */
-/* ====================================================================== */
-
+/* Current-sense inputs. Channel IDs are physical STM32 input numbers. */
 &adc1 {
-	pinctrl-0 = <&adc1_inp18_pa4
-	             &adc1_inp19_pa5
-	             &adc1_inp5_pb1
-	             &adc1_inp11_pc1
-	             &adc1_inp4_pc4
-	             &adc1_inp8_pc5
-				 &adc1_inp10_pc0>;
+	pinctrl-0 = <&adc1_inp4_pc4 &adc1_inp5_pb1 &adc1_inp11_pc1 &adc1_inp8_pc5 &adc1_inp10_pc0 &adc1_inp19_pa5 &adc1_inp18_pa4 &adc1_inp16_pa0 &adc1_inp17_pa1 &adc1_inp14_pa2 &adc1_inp15_pa3>;
 	pinctrl-names = "default";
 	st,adc-clock-source = "SYNC";
 	st,adc-prescaler = <4>;
 	vref-mv = <3300>;
 	status = "okay";
-
 	#address-cells = <1>;
 	#size-cells = <0>;
-
-	channel@0 {
-		reg = <0>;
-		zephyr,gain             = "ADC_GAIN_1";
-		zephyr,reference        = "ADC_REF_VDD_1";
-		zephyr,acquisition-time = <ADC_ACQ_TIME_DEFAULT>;
-		zephyr,resolution       = <12>;
-		zephyr,input-positive   = <18>;  /* PA4 - I_10A_Limit - INP18 */
-	};
-
-	channel@1 {
-		reg = <1>;
-		zephyr,gain             = "ADC_GAIN_1";
-		zephyr,reference        = "ADC_REF_VDD_1";
-		zephyr,acquisition-time = <ADC_ACQ_TIME_DEFAULT>;
-		zephyr,resolution       = <12>;
-		zephyr,input-positive   = <19>;  /* PA5 - I_5A_Limit  - INP19 */
-	};
-
-	channel@2 {
-		reg = <2>;
-		zephyr,gain             = "ADC_GAIN_1";
-		zephyr,reference        = "ADC_REF_VDD_1";
-		zephyr,acquisition-time = <ADC_ACQ_TIME_DEFAULT>;
-		zephyr,resolution       = <12>;
-		zephyr,input-positive   = <5>;   /* PB1 - I_Pump2     - INP5  */
-	};
-
-	channel@3 {
-		reg = <3>;
-		zephyr,gain             = "ADC_GAIN_1";
-		zephyr,reference        = "ADC_REF_VDD_1";
-		zephyr,acquisition-time = <ADC_ACQ_TIME_DEFAULT>;
-		zephyr,resolution       = <12>;
-		zephyr,input-positive   = <11>;  /* PC1 - I_Rad1_Prot - INP11 */
-	};
-
-	channel@4 {
+	i_pump1: channel@4 {
 		reg = <4>;
-		zephyr,gain             = "ADC_GAIN_1";
-		zephyr,reference        = "ADC_REF_VDD_1";
-		zephyr,acquisition-time = <ADC_ACQ_TIME_DEFAULT>;
-		zephyr,resolution       = <12>;
-		zephyr,input-positive   = <4>;   /* PC4 - I_Pump1     - INP4  */
+		zephyr,gain = "ADC_GAIN_1";
+		zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,acquisition-time = <ADC_ACQ_TIME(ADC_ACQ_TIME_TICKS, 65)>;
+		zephyr,resolution = <12>;
+		zephyr,vref-mv = <3300>;
 	};
-
-	channel@5 {
+	i_pump2: channel@5 {
 		reg = <5>;
-		zephyr,gain             = "ADC_GAIN_1";
-		zephyr,reference        = "ADC_REF_VDD_1";
-		zephyr,acquisition-time = <ADC_ACQ_TIME_DEFAULT>;
-		zephyr,resolution       = <12>;
-		zephyr,input-positive   = <8>;   /* PC5 - I_1a_Limit1 - INP8  */
+		zephyr,gain = "ADC_GAIN_1";
+		zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,acquisition-time = <ADC_ACQ_TIME(ADC_ACQ_TIME_TICKS, 65)>;
+		zephyr,resolution = <12>;
+		zephyr,vref-mv = <3300>;
 	};
-
-	channel@6 {
-		reg = <6>;
-		zephyr,gain             = "ADC_GAIN_1";
-		zephyr,reference        = "ADC_REF_VDD_1";
-		zephyr,acquisition-time = <ADC_ACQ_TIME_DEFAULT>;
-		zephyr,resolution       = <12>;
-		zephyr,input-positive   = <8>;   /* PC0 - I_1a_Limit2 - INP10  */
+	i_rad1_prot: channel@b {
+		reg = <11>;
+		zephyr,gain = "ADC_GAIN_1";
+		zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,acquisition-time = <ADC_ACQ_TIME(ADC_ACQ_TIME_TICKS, 65)>;
+		zephyr,resolution = <12>;
+		zephyr,vref-mv = <3300>;
+	};
+	i_1a_limit1: channel@8 {
+		reg = <8>;
+		zephyr,gain = "ADC_GAIN_1";
+		zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,acquisition-time = <ADC_ACQ_TIME(ADC_ACQ_TIME_TICKS, 65)>;
+		zephyr,resolution = <12>;
+		zephyr,vref-mv = <3300>;
+	};
+	i_1a_limit2: channel@a {
+		reg = <10>;
+		zephyr,gain = "ADC_GAIN_1";
+		zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,acquisition-time = <ADC_ACQ_TIME(ADC_ACQ_TIME_TICKS, 65)>;
+		zephyr,resolution = <12>;
+		zephyr,vref-mv = <3300>;
+	};
+	i_5a_limit: channel@13 {
+		reg = <19>;
+		zephyr,gain = "ADC_GAIN_1";
+		zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,acquisition-time = <ADC_ACQ_TIME(ADC_ACQ_TIME_TICKS, 65)>;
+		zephyr,resolution = <12>;
+		zephyr,vref-mv = <3300>;
+	};
+	i_10a_limit: channel@12 {
+		reg = <18>;
+		zephyr,gain = "ADC_GAIN_1";
+		zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,acquisition-time = <ADC_ACQ_TIME(ADC_ACQ_TIME_TICKS, 65)>;
+		zephyr,resolution = <12>;
+		zephyr,vref-mv = <3300>;
+	};
+	i_tire_temp1: channel@10 {
+		reg = <16>;
+		zephyr,gain = "ADC_GAIN_1";
+		zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,acquisition-time = <ADC_ACQ_TIME(ADC_ACQ_TIME_TICKS, 65)>;
+		zephyr,resolution = <12>;
+		zephyr,vref-mv = <3300>;
+	};
+	i_tire_temp2: channel@11 {
+		reg = <17>;
+		zephyr,gain = "ADC_GAIN_1";
+		zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,acquisition-time = <ADC_ACQ_TIME(ADC_ACQ_TIME_TICKS, 65)>;
+		zephyr,resolution = <12>;
+		zephyr,vref-mv = <3300>;
+	};
+	i_tire_temp3: channel@e {
+		reg = <14>;
+		zephyr,gain = "ADC_GAIN_1";
+		zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,acquisition-time = <ADC_ACQ_TIME(ADC_ACQ_TIME_TICKS, 65)>;
+		zephyr,resolution = <12>;
+		zephyr,vref-mv = <3300>;
+	};
+	i_tire_temp4: channel@f {
+		reg = <15>;
+		zephyr,gain = "ADC_GAIN_1";
+		zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,acquisition-time = <ADC_ACQ_TIME(ADC_ACQ_TIME_TICKS, 65)>;
+		zephyr,resolution = <12>;
+		zephyr,vref-mv = <3300>;
 	};
 };
-
-/* ====================================================================== */
-/* ADC3                                                                    */
-/*   PC2_C — I_Rad2_Prot (ADC3_INP0)                                      */
-/* ====================================================================== */
 
 &adc3 {
-	pinctrl-0 = <&adc3_inp0_pc2c>;
+	pinctrl-0 = <&adc3_inp0_pc2_c &adc3_inp1_pc3_c>;
 	pinctrl-names = "default";
 	st,adc-clock-source = "SYNC";
 	st,adc-prescaler = <4>;
 	vref-mv = <3300>;
 	status = "okay";
-
 	#address-cells = <1>;
 	#size-cells = <0>;
-
-	channel@0 {
+	i_rad2_prot: channel@0 {
 		reg = <0>;
-		zephyr,gain             = "ADC_GAIN_1";
-		zephyr,reference        = "ADC_REF_VDD_1";
-		zephyr,acquisition-time = <ADC_ACQ_TIME_DEFAULT>;
-		zephyr,resolution       = <16>;  /* ADC3 supports 16-bit on H7 */
-		zephyr,input-positive   = <0>;   /* PC2_C - I_Rad2_Prot - INP0 */
+		zephyr,gain = "ADC_GAIN_1";
+		zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,acquisition-time = <ADC_ACQ_TIME(ADC_ACQ_TIME_TICKS, 65)>;
+		zephyr,resolution = <12>;
+		zephyr,vref-mv = <3300>;
 	};
-};
-
-/* ====================================================================== */
-/* Custom pinctrl entries                                                  */
-/*                                                                         */
-/* ADC (ANALOG) and PWM (AF) pins not present in the included pinctrl     */
-/* dtsi are defined here.  PWM alternate functions for STM32H753:         */
-/*   TIM1 → AF1,  TIM2 → AF1,  TIM3 → AF2                                */
-/* ====================================================================== */
-
-&pinctrl {
-
-	/* --- ADC1 --------------------------------------------------------- */
-	adc1_inp18_pa4: adc1_inp18_pa4 {
-		pinmux = <STM32_PINMUX('A', 4, ANALOG)>;
-	};
-	adc1_inp19_pa5: adc1_inp19_pa5 {
-		pinmux = <STM32_PINMUX('A', 5, ANALOG)>;
-	};
-	adc1_inp5_pb1: adc1_inp5_pb1 {
-		pinmux = <STM32_PINMUX('B', 1, ANALOG)>;
-	};
-	adc1_inp11_pc1: adc1_inp11_pc1 {
-		pinmux = <STM32_PINMUX('C', 1, ANALOG)>;
-	};
-	adc1_inp4_pc4: adc1_inp4_pc4 {
-		pinmux = <STM32_PINMUX('C', 4, ANALOG)>;
-	};
-	adc1_inp8_pc5: adc1_inp8_pc5 {
-		pinmux = <STM32_PINMUX('C', 5, ANALOG)>;
-	};
-	adc1_inp10_pc0: adc1_inp10_pc0 {
-		pinmux = <STM32_PINMUX('C', 0, ANALOG)>;
-	};
-
-	/* --- ADC3 --------------------------------------------------------- */
-	/* PC2_C is the direct analog pad (no GPIO mux required)              */
-	adc3_inp0_pc2c: adc3_inp0_pc2c {
-		pinmux = <STM32_PINMUX('C', 2, ANALOG)>;
-	};
-
-	/* --- TIM1 (AF1) --------------------------------------------------- */
-	tim1_ch1_pe9: tim1_ch1_pe9 {
-		pinmux = <STM32_PINMUX('E', 9, AF1)>;
-		slew-rate = "very-high-speed";
-	};
-	tim1_ch2_pe11: tim1_ch2_pe11 {
-		pinmux = <STM32_PINMUX('E', 11, AF1)>;
-		slew-rate = "very-high-speed";
-	};
-	tim1_ch4_pe13: tim1_ch4_pe13 {
-		pinmux = <STM32_PINMUX('E', 13, AF1)>;
-		slew-rate = "very-high-speed";
-	};
-
-	/* --- TIM2 (AF1) --------------------------------------------------- */
-	tim2_ch1_pa0: tim2_ch1_pa0 {
-		pinmux = <STM32_PINMUX('A', 0, AF1)>;
-		slew-rate = "very-high-speed";
-	};
-	tim2_ch3_pa2: tim2_ch3_pa2 {
-		pinmux = <STM32_PINMUX('A', 2, AF1)>;
-		slew-rate = "very-high-speed";
-	};
-
-	/* --- TIM3 (AF2) --------------------------------------------------- */
-	tim3_ch1_pa6: tim3_ch1_pa6 {
-		pinmux = <STM32_PINMUX('A', 6, AF2)>;
-		slew-rate = "very-high-speed";
-	};
-	tim3_ch2_pa7: tim3_ch2_pa7 {
-		pinmux = <STM32_PINMUX('A', 7, AF2)>;
-		slew-rate = "very-high-speed";
-	};
-	tim3_ch3_pb0: tim3_ch3_pb0 {
-		pinmux = <STM32_PINMUX('B', 0, AF2)>;
-		slew-rate = "very-high-speed";
+	i_st_wheel: channel@1 {
+		reg = <1>;
+		zephyr,gain = "ADC_GAIN_1";
+		zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,acquisition-time = <ADC_ACQ_TIME(ADC_ACQ_TIME_TICKS, 65)>;
+		zephyr,resolution = <12>;
+		zephyr,vref-mv = <3300>;
 	};
 };
 

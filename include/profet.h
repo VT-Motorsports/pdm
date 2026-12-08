@@ -24,6 +24,13 @@
 #include "mux_adc.h"
 #include <cstdint>
 
+struct ProfetCurrentReading
+{
+    int16_t raw_adc;
+    float voltage_v;
+    float current_amps;
+};
+
 class Profet
 {
   public:
@@ -65,6 +72,9 @@ class Profet
 
     /// Load current in amps, or -1.0f if sensing is not configured.
     float read_current_amps();
+
+    /// Read raw ADC, pin voltage, and scaled load current from one sample.
+    ProfetCurrentReading read_current_sample();
 
     /// Raw ADC count from the IS path, or -1 if unavailable.
     int16_t read_current_raw();

@@ -6,25 +6,25 @@
 //
 // Mux routing
 // ───────────
-//  MUX S1  select: PC6(S0) / PD15(S1)   ADC output: PC5  / I_1a_Limit1 (INP8)
+//  MUX S1  select: PC14(S0) / PC15(S1)   ADC output: PC5  / I_1a_Limit1 (INP8)
 //    ch 0 (00) → IMD current
 //    ch 1 (01) → BSPD current
 //    ch 2 (10) → BMS current
 //    ch 3 (11) → Spare 1A current
 //
-//  MUX S2  select: PD14(S0) / PD13(S1)  ADC output: PC0 / I_1A_Limit_2  (INP10)
+//  MUX S2  select: PF0(S0) / PE0(S1)  ADC output: PC0 / I_1A_Limit_2  (INP10)
 //    ch 0 (00) → VCU current
 //    ch 1 (01) → EMeter current
 //    ch 2 (10) → Spare 1A 2 current
 //    ch 3 (11) → Strain current
 //
-//  MUX S3  select: PD11(S0) / PD10(S1)  ADC output: PA5  / I_5A_Limit  (INP19)
+//  MUX S3  select: PE1(S0) / PC13(S1)  ADC output: PA5  / I_5A_Limit  (INP19)
 //    ch 0 (00) → Dash current
 //    ch 1 (01) → Spare 5A current
 //    ch 2 (10) → Spare 5A 2 current
 //    ch 3 (11) → SD current
 //
-//  MUX S4  select: PE7(S0)  / PE8(S1)   ADC output: PA4  / I_10A_Limit (INP18)
+//  MUX S4  select: PB4(S0) / PB7(S1)   ADC output: PA4  / I_10A_Limit (INP18)
 //    ch 0 (00) → Fan 1 current
 //    ch 1 (01) → Fan 2 current
 //    ch 2 (10) → Fan 3 current
@@ -41,6 +41,8 @@
 #include "gpio.h"
 #include "mux_adc.h"
 #include "profet.h"
+#include <zephyr/kernel.h>
+#include <cstddef>
 #include <cstdint>
 
 /* -------------------------------------------------------------------------- */
@@ -54,7 +56,7 @@ struct PdmFlags
     uint8_t rad1 : 1;
     uint8_t rad2 : 1;
 
-    /* Fan gates (PWM duty is controlled separately via TIM) */
+    /* Fan supply gates */
     uint8_t fan1 : 1;
     uint8_t fan2 : 1;
     uint8_t fan3 : 1;
@@ -154,11 +156,24 @@ class PowerManager
     /* --------------------------------------------------------------------- */
     int apply_flags(const PdmFlags &flags);
 
+    // The five new supplies have independent control; preserve the existing
+    // 3-byte CAN flag layout until the vehicle protocol is updated.
+    int init_auxiliary(GpioPin *st_wheel, GpioPin *tire1, GpioPin *tire2,
+                       GpioPin *tire3, GpioPin *tire4,
+                       AdcChannel *wheel_adc, AdcChannel *tire1_adc, AdcChannel *tire2_adc,
+                       AdcChannel *tire3_adc, AdcChannel *tire4_adc);
+    Profet &st_wheel() { return st_wheel_; }
+    Profet &tire_temp1() { return tire_temp1_; }
+    Profet &tire_temp2() { return tire_temp2_; }
+    Profet &tire_temp3() { return tire_temp3_; }
+    Profet &tire_temp4() { return tire_temp4_; }
+
     /* --------------------------------------------------------------------- */
     /* Bulk helpers                                                           */
     /* --------------------------------------------------------------------- */
     int enable_all();
     int disable_all();
+    // Poll all 25 sense inputs, report clamp-level faults, and log fan2 current.
     void log_currents();
 
     /* --------------------------------------------------------------------- */
@@ -264,6 +279,25 @@ class PowerManager
     }
 
   private:
+    struct SenseFaultState
+    {
+        uint8_t high_samples{0};
+        uint8_t low_samples{0};
+        bool active{false};
+        bool reset_attempted{false};
+        bool reset_in_progress{false};
+        bool restore_enabled{false};
+        int64_t reset_start_ms{0};
+        Profet *channel{nullptr};
+        struct k_work_delayable reset_work;
+    };
+
+    static constexpr size_t SENSE_CHANNEL_COUNT = 25;
+    SenseFaultState sense_fault_states_[SENSE_CHANNEL_COUNT]{};
+
+    void update_sense_fault(size_t index, Profet &channel, const ProfetCurrentReading &reading);
+    static void latch_reset_work_handler(struct k_work *work);
+
     /* kILIS values — defaults applied in init() if not overridden */
     float k_pump1_ = 0.0f;
     float k_pump2_ = 0.0f;
@@ -306,6 +340,12 @@ class PowerManager
     Profet fan3_{"fan3"};
     Profet fan4_{"fan4"};
 
+    Profet st_wheel_{"st_wheel"};
+    Profet tire_temp1_{"tire_temp1"};
+    Profet tire_temp2_{"tire_temp2"};
+    Profet tire_temp3_{"tire_temp3"};
+    Profet tire_temp4_{"tire_temp4"};
+    bool auxiliary_initialized_{false};
     bool initialized_{false};
 
     static int apply_one(Profet &ch, bool enable);

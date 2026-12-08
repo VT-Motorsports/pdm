@@ -6,15 +6,15 @@ class AdcChannel
 {
   private:
     const struct device *adc_dev_;
-    struct adc_channel_cfg channel_cfg_;
-    struct adc_sequence sequence_;
+    struct adc_channel_cfg channel_cfg_{};
+    struct adc_sequence sequence_{};
     int16_t buffer_[1];
     uint8_t channel_id_;
     int resolution_;
     float vref_;
 
-    // Voltage divider: 3.3k top, 6.8k bottom
-    static constexpr float DIVIDER_RATIO = (3.3f + 6.8f) / 6.8f; // 1.485
+    // Revised carrier connects the 1.2k sense node directly via an RC filter.
+    static constexpr float DIVIDER_RATIO = 1.0f;
     static constexpr size_t BUFFER_SIZE = sizeof(buffer_);
 
   public:
@@ -22,8 +22,11 @@ class AdcChannel
 
     int init(const struct device *adc_dev, uint8_t channel_id, int resolution = 12, float vref = 3.3f);
 
+    int init(const adc_dt_spec &spec);
+
     float read_voltage();
     int16_t read_raw();
+    float voltage_from_raw(int16_t raw) const;
     float get_divider_ratio();
 
     // For testing

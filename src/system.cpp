@@ -132,6 +132,9 @@ void System::diagnostics_loop()
             }
         }
 
+        if (hardware_)
+            hardware_->power_mgr.log_currents();
+
         k_msleep(DIAG_PERIOD_MS);
     }
 }

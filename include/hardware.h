@@ -26,56 +26,59 @@ class Hardware
     AdcChannel i_1a_limit2; /* PC0  - ADC123_INP10  */
     AdcChannel i_rad2_prot; /* PC2_C- ADC3_INP0  */
 
-    /* ------------------------------------------------------------------ */
-    /* Status LEDs                                                         */
-    /* ------------------------------------------------------------------ */
+    AdcChannel i_tire_temp1; /* PA0 */
+    AdcChannel i_tire_temp2; /* PA1 */
+    AdcChannel i_tire_temp3; /* PA2 */
+    AdcChannel i_tire_temp4; /* PA3 */
+    AdcChannel i_st_wheel; /* PC3_C */
+
     GpioPin led_yellow; /* PE2 */
     GpioPin led_orange; /* PE3 */
-    GpioPin led_red;    /* PE4 */
-    GpioPin led_blue;   /* PE5 */
-    GpioPin led_green;  /* PE6 */
+    GpioPin led_red; /* PE4 */
+    GpioPin led_red_orange; /* PE5 */
+    GpioPin led_green; /* PE6 */
 
     /* ------------------------------------------------------------------ */
     /* Power gate outputs                                                  */
     /* ------------------------------------------------------------------ */
-    GpioPin spare_1a_gate;  /* PA8  */
-    GpioPin spare_5a_gate2; /* PB15 */
-    GpioPin bspd_gate;      /* PB14 */
-    GpioPin dash_gate;      /* PB13 */
-    GpioPin pump1_gate;     /* PB12 */
-    GpioPin rad1_gate;      /* PB11 */
-    GpioPin fan4_gate;      /* PB10 */
-    GpioPin pump2_gate;     /* PB2  */
-    GpioPin spare_5a_gate;  /* PC9  */
-    GpioPin spare_1a_gate2; /* PD7  */
-    GpioPin strain_gate;    /* PD6  */
-    GpioPin emeter_gate;    /* PD5  */
-    GpioPin bms_gate;       /* PD4  */
-    GpioPin imd_gate;       /* PD3  */
-    GpioPin sd_gate;        /* PD2  */
-    GpioPin rad2_gate;      /* PD1  */
-    GpioPin fan3_gate;      /* PE15 */
-    GpioPin fan2_gate;      /* PE14 */
-    GpioPin vcu_gate;       /* PE12 */
-    GpioPin fan1_gate;      /* PE10 */
+    GpioPin spare_1a_gate; /* PE12 */
+    GpioPin spare_5a_gate2; /* PB14 */
+    GpioPin bspd_gate; /* PE10 */
+    GpioPin dash_gate; /* PE15 */
+    GpioPin pump1_gate; /* PC6 */
+    GpioPin rad1_gate; /* PG4 */
+    GpioPin fan4_gate; /* PG5 */
+    GpioPin pump2_gate; /* PG8 */
+    GpioPin spare_5a_gate; /* PE11 */
+    GpioPin spare_1a_gate2; /* PB15 */
+    GpioPin strain_gate; /* PB10 */
+    GpioPin emeter_gate; /* PB11 */
+    GpioPin bms_gate; /* PB12 */
+    GpioPin imd_gate; /* PE13 */
+    GpioPin sd_gate; /* PE14 */
+    GpioPin rad2_gate; /* PG3 */
+    GpioPin fan3_gate; /* PD15 */
+    GpioPin fan2_gate; /* PD14 */
+    GpioPin vcu_gate; /* PG7 */
+    GpioPin fan1_gate; /* PG2 */
+
+    GpioPin st_wheel_gate; /* PB13 */
+    GpioPin tire_temp1_gate; /* PD11 */
+    GpioPin tire_temp2_gate; /* PD10 */
+    GpioPin tire_temp3_gate; /* PD13 */
+    GpioPin tire_temp4_gate; /* PD12 */
 
     /* ------------------------------------------------------------------ */
     /* Multiplexer select lines                                            */
     /* ------------------------------------------------------------------ */
-    GpioPin mux_s1_0; /* PC6  */
-    GpioPin mux_s1_1; /* PD15 */
-    GpioPin mux_s2_0; /* PD14 */
-    GpioPin mux_s2_1; /* PD13 */
-    GpioPin mux_s3_0; /* PD11 */
-    GpioPin mux_s3_1; /* PD10 */
-    GpioPin mux_s4_1; /* PE8  */
-    GpioPin mux_s4_0; /* PE7  */
-
-    /* ------------------------------------------------------------------ */
-    /* Debug GPIOs                                                         */
-    /* ------------------------------------------------------------------ */
-    GpioPin debug1; /* PD0  */
-    GpioPin debug2; /* PC12 */
+    GpioPin mux_s1_0; /* PC14 */
+    GpioPin mux_s1_1; /* PC15 */
+    GpioPin mux_s2_0; /* PF0 */
+    GpioPin mux_s2_1; /* PE0 */
+    GpioPin mux_s3_0; /* PE1 */
+    GpioPin mux_s3_1; /* PC13 */
+    GpioPin mux_s4_1; /* PB7 */
+    GpioPin mux_s4_0; /* PB4 */
 
     /* ------------------------------------------------------------------ */
     /* CAN                                                                 */
@@ -92,17 +95,6 @@ class Hardware
     int initializeGPIOs();
     int initializeCANs();
     int initializePowerManager();
-
-    /* GPIO port handles */
-    const device *gpioa_{nullptr};
-    const device *gpiob_{nullptr};
-    const device *gpioc_{nullptr};
-    const device *gpiod_{nullptr};
-    const device *gpioe_{nullptr};
-
-    /* ADC device handles */
-    const device *adc1_dev_{nullptr};
-    const device *adc3_dev_{nullptr};
 
     /* CAN device handle */
     const device *can1_dev_{nullptr};

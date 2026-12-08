@@ -162,7 +162,7 @@ PLL_R = 4   → PLL_R = 480 MHz
 - **USART1, USART2**: Additional serial ports
 - **SPI1-6**: All SPI peripherals available
 - **I2C1-4**: All I2C peripherals available  
-- **Timers**: TIM1-17 available (PWM, input capture, etc.)
+- **Timers**: TIM1-17 available for timing and input capture
 - **ADC2, ADC3**: Two additional 12-bit ADCs
 - **DAC1, DAC2**: Two 12-bit DACs available
 - **USB OTG FS/HS**: USB device/host capability

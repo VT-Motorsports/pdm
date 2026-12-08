@@ -1,25 +1,29 @@
 // power_manager.cpp
 #include "power_manager.h"
+#include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
 
 LOG_MODULE_REGISTER(power_manager);
 
 /* ========================================================================== */
-/* Default kILIS values                                                        */
-/*                                                                             */
-/* Update these to match the PROFET part numbers on your BOM.                 */
-/* "Sense Current Ratio" table in each PROFET datasheet.                      */
-/*   BTS7002-1EPP  : kILIS = 20 000                                           */
-/*   BTS7004-1EPP  : kILIS = 20 000                                           */
-/*   BTS7008-2EPA  : kILIS = 22 700                                           */
-/*   BTS3008        : kILIS = 14 000  (example for 1 A parts)                 */
-/* ========================================================================== */
-static constexpr float K_ILIS_PUMP = 20000.0f;
-static constexpr float K_ILIS_RAD = 20000.0f;
-static constexpr float K_ILIS_10A = 20000.0f; /* fan1-4  via MUX S4 */
-static constexpr float K_ILIS_5A = 14000.0f;  /* dash, spare5a*, sd via MUX S3 */
-static constexpr float K_ILIS_1A = 14000.0f;  /* imd, bspd, bms, spare1a*, vcu,
-                                                   emeter, strain via MUX S1/S2 */
+/* Nominal analog sense ratios from the PROFET variants in the schematics.
+ * 1A/5A use BTG7050-1EPL; pump channels use BTG7003A-1EPW; fan/radiator
+ * channels use BTG7016A-1EPW. These typical ratios are not calibration data.
+ */
+static constexpr float K_ILIS_PUMP = 22700.0f; // BTG7003A-1EPW
+static constexpr float K_ILIS_RAD = 6900.0f;   // BTG7016A-1EPW
+static constexpr float K_ILIS_10A = 6900.0f;  // BTG7016A-1EPW
+static constexpr float K_ILIS_5A = 2030.0f;   // BTG7050-1EPL
+static constexpr float K_ILIS_1A = 2030.0f;   // BTG7050-1EPL
+
+/* The schematics use a nominal 3.0 V zener on the ADC sense node. Use a
+ * lower assertion level to allow for its knee/tolerance; require two scans
+ * to reject isolated noise. Clear only after two readings below hysteresis.
+ */
+static constexpr float SENSE_FAULT_ASSERT_V = 2.30f;
+static constexpr float SENSE_FAULT_CLEAR_V = 2.10f;
+static constexpr uint8_t SENSE_FAULT_CONFIRM_SCANS = 2U;
+static constexpr int64_t PROFET_LATCH_RESET_LOW_MS = 120;
 
 /* ========================================================================== */
 /* init()                                                                      */
@@ -217,6 +221,8 @@ int PowerManager::init(GpioPin *gate_pump1, GpioPin *gate_pump2, GpioPin *gate_r
     }
 
     initialized_ = true;
+    for (SenseFaultState &state : sense_fault_states_)
+        k_work_init_delayable(&state.reset_work, latch_reset_work_handler);
     LOG_INF("Power manager initialized — all 20 channels ready");
     return 0;
 }
@@ -224,6 +230,30 @@ int PowerManager::init(GpioPin *gate_pump1, GpioPin *gate_pump2, GpioPin *gate_r
 /* ========================================================================== */
 /* apply_flags()                                                               */
 /* ========================================================================== */
+
+int PowerManager::init_auxiliary(GpioPin *st_wheel, GpioPin *tire1, GpioPin *tire2,
+                                 GpioPin *tire3, GpioPin *tire4,
+                                 AdcChannel *wheel_adc, AdcChannel *tire1_adc, AdcChannel *tire2_adc,
+                                 AdcChannel *tire3_adc, AdcChannel *tire4_adc)
+{
+    if (!initialized_)
+        return -1;
+
+    GpioPin *gates[] = {st_wheel, tire1, tire2, tire3, tire4};
+    AdcChannel *adcs[] = {wheel_adc, tire1_adc, tire2_adc, tire3_adc, tire4_adc};
+    Profet *channels[] = {&st_wheel_, &tire_temp1_, &tire_temp2_, &tire_temp3_, &tire_temp4_};
+    for (int i = 0; i < 5; ++i)
+    {
+        if (!gates[i] || !gates[i]->is_initialized())
+            return -1;
+        *channels[i] = Profet{channels[i]->name(), k_1a_};
+        int ret = channels[i]->init(gates[i], adcs[i]);
+        if (ret != 0)
+            return ret;
+    }
+    auxiliary_initialized_ = true;
+    return 0;
+}
 
 int PowerManager::apply_flags(const PdmFlags &flags)
 {
@@ -286,7 +316,16 @@ int PowerManager::enable_all()
     flags.spare_5a = 1;
     flags.spare_5a_2 = 1;
 
-    return apply_flags(flags);
+    int ret = apply_flags(flags);
+    if (auxiliary_initialized_)
+    {
+        ret |= st_wheel_.enable();
+        ret |= tire_temp1_.enable();
+        ret |= tire_temp2_.enable();
+        ret |= tire_temp3_.enable();
+        ret |= tire_temp4_.enable();
+    }
+    return ret;
 }
 
 /* ========================================================================== */
@@ -317,6 +356,14 @@ int PowerManager::disable_all()
     ret |= spare_1a_2_.disable();
     ret |= spare_5a_.disable();
     ret |= spare_5a_2_.disable();
+    if (auxiliary_initialized_)
+    {
+        ret |= st_wheel_.disable();
+        ret |= tire_temp1_.disable();
+        ret |= tire_temp2_.disable();
+        ret |= tire_temp3_.disable();
+        ret |= tire_temp4_.disable();
+    }
     return ret;
 }
 
@@ -326,44 +373,150 @@ int PowerManager::disable_all()
 
 void PowerManager::log_currents()
 {
-    LOG_INF("=== PDM current readings ===");
+    /* Read every PROFET sense path once per scan. Muxed channels are sampled
+     * serially with their configured settling delay. */
+    Profet *channels[] = {&pump1_, &pump2_, &rad1_, &rad2_,
+                          &imd_, &bspd_, &bms_, &spare_1a_,
+                          &vcu_, &emeter_, &spare_1a_2_, &strain_,
+                          &dash_, &spare_5a_, &spare_5a_2_, &sd_,
+                          &fan1_, &fan2_, &fan3_, &fan4_};
+    ProfetCurrentReading fan2_reading{-1, -1.0f, -1.0f};
+    size_t channel_index = 0;
+    for (Profet *channel : channels)
+    {
+        const ProfetCurrentReading reading = channel->read_current_sample();
+        update_sense_fault(channel_index++, *channel, reading);
+        if (channel == &fan2_)
+        {
+            fan2_reading = reading;
+            if (sense_fault_states_[channel_index - 1].active)
+                fan2_reading.current_amps = -1.0f;
+        }
+    }
 
-    /* Helper lambda — avoids repeating the format string 20 times */
-    auto log_ch = [](Profet &ch) {
-        LOG_INF("  %-14s  %s  %.3f A", ch.name(), ch.is_enabled() ? "ON " : "OFF", (double)ch.read_current_amps());
-    };
+    if (auxiliary_initialized_)
+    {
+        Profet *auxiliary_channels[] = {&st_wheel_, &tire_temp1_, &tire_temp2_, &tire_temp3_, &tire_temp4_};
+        for (Profet *channel : auxiliary_channels)
+            update_sense_fault(channel_index++, *channel, channel->read_current_sample());
+    }
 
-    LOG_INF("-- Direct sense --");
-    log_ch(pump1_);
-    log_ch(pump2_);
-    log_ch(rad1_);
-    log_ch(rad2_);
+    if (fan2_reading.current_amps < 0.0f)
+    {
+        LOG_INF("Current sense: fan2 %s, raw=%d, Vadc=%.4f V, current unavailable during PROFET fault (S4 ch1)",
+                fan2_.is_enabled() ? "ON" : "OFF", fan2_reading.raw_adc, (double)fan2_reading.voltage_v);
+    }
+    else
+    {
+        LOG_INF("Current sense: fan2 %s, raw=%d, Vadc=%.4f V, %.3f A (S4 ch1, PA4/ADC1_INP18)",
+                fan2_.is_enabled() ? "ON" : "OFF", fan2_reading.raw_adc,
+                (double)fan2_reading.voltage_v, (double)fan2_reading.current_amps);
+    }
+}
 
-    /* Note: muxed channels share one ADC line so they are read sequentially.
-       Reading all four on the same mux takes 4 × SETTLE_US each.            */
-    LOG_INF("-- MUX S1 (I_1a_Limit1) --");
-    log_ch(imd_);
-    log_ch(bspd_);
-    log_ch(bms_);
-    log_ch(spare_1a_);
+void PowerManager::update_sense_fault(size_t index, Profet &channel, const ProfetCurrentReading &reading)
+{
+    if (index >= SENSE_CHANNEL_COUNT || reading.raw_adc < 0 || reading.voltage_v < 0.0f)
+        return;
 
-    LOG_INF("-- MUX S2 (I_1A_Limit_2) --");
-    log_ch(vcu_);
-    log_ch(emeter_);
-    log_ch(spare_1a_2_);
-    log_ch(strain_);
+    SenseFaultState &state = sense_fault_states_[index];
+    if (reading.voltage_v >= SENSE_FAULT_ASSERT_V)
+    {
+        state.low_samples = 0;
+        if (!state.active && ++state.high_samples >= SENSE_FAULT_CONFIRM_SCANS)
+        {
+            state.active = true;
+            LOG_ERR("First PROFET sense fault on %s: ADC=%d, Vadc=%.3f V", channel.name(), reading.raw_adc,
+                    (double)reading.voltage_v);
 
-    LOG_INF("-- MUX S3 (I_5A_Limit) --");
-    log_ch(dash_);
-    log_ch(spare_5a_);
-    log_ch(spare_5a_2_);
-    log_ch(sd_);
+            if (!state.reset_attempted)
+            {
+                state.reset_attempted = true;
+                state.restore_enabled = channel.is_enabled();
+                state.channel = &channel;
+                state.reset_start_ms = k_uptime_get();
+                const int disable_ret = channel.disable();
+                if (disable_ret == 0)
+                {
+                    LOG_INF("[%s] PROFET latch reset: gate low for %lld ms", channel.name(),
+                            static_cast<long long>(PROFET_LATCH_RESET_LOW_MS));
+                    state.reset_in_progress = true;
+                    const int schedule_ret = k_work_reschedule(&state.reset_work, K_MSEC(PROFET_LATCH_RESET_LOW_MS));
+                    if (schedule_ret < 0)
+                    {
+                        state.reset_in_progress = false;
+                        LOG_ERR("[%s] failed to schedule PROFET gate restore: %d", channel.name(), schedule_ret);
+                        if (state.restore_enabled)
+                        {
+                            const int enable_ret = channel.enable();
+                            if (enable_ret != 0)
+                                LOG_ERR("[%s] failed to restore gate after scheduling error: %d", channel.name(),
+                                        enable_ret);
+                        }
+                    }
+                    else
+                    {
+                        LOG_INF("[%s] gate restore queued on Zephyr system workqueue (status=%d)", channel.name(),
+                                schedule_ret);
+                    }
+                }
+                else
+                {
+                    LOG_ERR("[%s] PROFET latch reset skipped: gate could not be driven low (%d)", channel.name(),
+                            disable_ret);
+                }
+            }
+        }
+        return;
+    }
 
-    LOG_INF("-- MUX S4 (I_10A_Limit) --");
-    log_ch(fan1_);
-    log_ch(fan2_);
-    log_ch(fan3_);
-    log_ch(fan4_);
+    if (reading.voltage_v <= SENSE_FAULT_CLEAR_V)
+    {
+        state.high_samples = 0;
+        if (state.active && ++state.low_samples >= SENSE_FAULT_CONFIRM_SCANS)
+        {
+            state.active = false;
+            state.low_samples = 0;
+            if (!state.reset_in_progress)
+                state.reset_attempted = false;
+        }
+        return;
+    }
+
+    state.low_samples = 0;
+    if (!state.active)
+        state.high_samples = 0;
+}
+
+void PowerManager::latch_reset_work_handler(struct k_work *work)
+{
+    struct k_work_delayable *delayable = k_work_delayable_from_work(work);
+    SenseFaultState *state = CONTAINER_OF(delayable, SenseFaultState, reset_work);
+    Profet *channel = state->channel;
+    if (!channel)
+    {
+        LOG_ERR("PROFET latch reset work has no channel");
+        state->reset_in_progress = false;
+        return;
+    }
+
+    const int64_t low_elapsed_ms = k_uptime_get() - state->reset_start_ms;
+    LOG_INF("[%s] PROFET gate restore callback: enabled_before_reset=%d, gate_low=%lld ms", channel->name(),
+            state->restore_enabled, static_cast<long long>(low_elapsed_ms));
+    int enable_ret = 0;
+    if (state->restore_enabled)
+        enable_ret = channel->enable();
+    state->reset_in_progress = false;
+    if (!state->active)
+        state->reset_attempted = false;
+    if (enable_ret != 0)
+    {
+        LOG_ERR("[%s] failed to restore gate after latch reset: %d", channel->name(), enable_ret);
+        return;
+    }
+
+    LOG_INF("[%s] PROFET latch reset complete: gate low %lld ms; channel %s", channel->name(),
+            static_cast<long long>(low_elapsed_ms), state->restore_enabled ? "re-enabled" : "left off");
 }
 
 /* ========================================================================== */

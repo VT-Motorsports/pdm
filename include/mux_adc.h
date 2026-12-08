@@ -21,7 +21,9 @@ class MuxAdcChannel
 {
   public:
     /// Settling time in microseconds after changing select lines.
-    static constexpr uint32_t SETTLE_US = 10U;
+    // With 220 pF and about 5.9 kOhm source resistance, tau is about 1.3 us.
+    // 20 us allows over 15 time constants for mux and RC settling.
+    static constexpr uint32_t SETTLE_US = 20U;
 
     MuxAdcChannel() = default;
 
@@ -36,6 +38,9 @@ class MuxAdcChannel
 
     /// Select mux input [0..3], wait for settling, then return voltage in V.
     float read_voltage(uint8_t channel);
+
+    /// Convert a raw sample from this mux's ADC without taking another sample.
+    float voltage_from_raw(int16_t raw) const;
 
     const char *name() const
     {
@@ -54,5 +59,5 @@ class MuxAdcChannel
     bool initialized_{false};
 
     /// Drive select lines to address [0..3].
-    void select(uint8_t channel);
+    int select(uint8_t channel);
 };

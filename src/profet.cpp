@@ -132,29 +132,37 @@ int16_t Profet::read_current_raw()
 
 float Profet::read_current_amps()
 {
-    if (sense_mode_ == SenseMode::NONE || k_ilis_ <= 0.0f)
-    {
-        return -1.0f;
-    }
+    return read_current_sample().current_amps;
+}
 
-    float v_is = 0.0f;
+ProfetCurrentReading Profet::read_current_sample()
+{
+    ProfetCurrentReading reading{-1, -1.0f, -1.0f};
+    if (sense_mode_ == SenseMode::NONE)
+        return reading;
 
     switch (sense_mode_)
     {
     case SenseMode::DIRECT:
-        v_is = direct_adc_->read_voltage();
+        reading.raw_adc = direct_adc_->read_raw();
+        reading.voltage_v = direct_adc_->voltage_from_raw(reading.raw_adc);
         break;
 
     case SenseMode::MUXED:
-        v_is = mux_->read_voltage(mux_channel_);
+        reading.raw_adc = mux_->read_raw(mux_channel_);
+        reading.voltage_v = mux_->voltage_from_raw(reading.raw_adc);
         break;
 
     default:
-        return -1.0f;
+        return reading;
     }
 
+    if (reading.voltage_v < 0.0f || k_ilis_ <= 0.0f)
+        return reading;
+
     // I_LOAD = (V_IS / R_SENSE) * kILIS
-    float i_load = (v_is / r_sense_) * k_ilis_;
-    LOG_DBG("[%s] V_IS=%.4f V  I_LOAD=%.3f A", name_, (double)v_is, (double)i_load);
-    return i_load;
+    reading.current_amps = (reading.voltage_v / r_sense_) * k_ilis_;
+    LOG_DBG("[%s] raw=%d V_IS=%.4f V I_LOAD=%.3f A", name_, reading.raw_adc,
+            (double)reading.voltage_v, (double)reading.current_amps);
+    return reading;
 }

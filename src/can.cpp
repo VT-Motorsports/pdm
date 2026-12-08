@@ -12,7 +12,8 @@ LOG_MODULE_REGISTER(can);
 // Construction
 // ============================================================================
 
-CanBus::CanBus() : dev_(nullptr), bitrate_(0), sample_point_(0), initialized_(false), started_(false)
+CanBus::CanBus() : dev_(nullptr), bitrate_(0), sample_point_(0), initialized_(false), started_(false),
+      vehicle_(nullptr), frames_rec(0), frames_sent(0)
 {
 }
 
@@ -92,7 +93,9 @@ int CanBus::init(const struct device *dev, uint32_t bitrate, uint32_t sample_poi
 
     // Stop CAN if already running
     enum can_state state;
-    can_get_state(dev_, &state, nullptr);
+    ret = can_get_state(dev_, &state, nullptr);
+    if (ret != 0)
+        return ret;
     if (state != CAN_STATE_STOPPED)
     {
         LOG_INF("Stopping CAN to configure timing");
@@ -129,11 +132,13 @@ int CanBus::init(const struct device *dev, uint32_t bitrate, uint32_t sample_poi
 
     constexpr struct can_filter accept_all_filter = {
         .id = 0x000,
-        .mask = ~CAN_STD_ID_MASK,
+        .mask = 0, // Accept every standard ID.
         .flags = 0U,
     };
 
     int filter_id = can_add_rx_filter(dev_, callback, this, &accept_all_filter);
+    if (filter_id < 0)
+        return filter_id;
     LOG_INF("Callback attached with code %d", filter_id);
 
     // Register decode handlers based on which bus this is
