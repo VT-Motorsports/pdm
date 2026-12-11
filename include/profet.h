@@ -59,6 +59,8 @@ class Profet
     /* Control                                                                */
     /* --------------------------------------------------------------------- */
     int enable();
+    /// Start through the datasheet CLS input-PWM sequence, then leave IN high.
+    int enable_cls();
     int disable();
     int toggle();
     bool is_enabled() const

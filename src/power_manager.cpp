@@ -294,6 +294,35 @@ int PowerManager::enable_all()
 {
     LOG_INF("Enabling all PROFET channels");
 
+    /* These startup loads use BTG7003A (pumps) and BTG7016A (radiators/fans).
+     * Start each with the datasheet CLS pulse train before the normal ON state.
+     */
+    int ret = 0;
+    ret |= pump1_.enable_cls();
+    ret |= pump2_.enable_cls();
+    ret |= rad1_.enable_cls();
+    ret |= rad2_.enable_cls();
+    ret |= fan1_.enable_cls();
+    ret |= fan2_.enable_cls();
+    ret |= fan3_.enable_cls();
+    ret |= fan4_.enable_cls();
+    if (ret != 0)
+    {
+        /* Do not fall back to an immediate normal turn-on after a failed CLS
+         * waveform. Keep the affected startup group de-energized instead.
+         */
+        pump1_.disable();
+        pump2_.disable();
+        rad1_.disable();
+        rad2_.disable();
+        fan1_.disable();
+        fan2_.disable();
+        fan3_.disable();
+        fan4_.disable();
+        LOG_ERR("CLS startup failed; pumps, radiators, and fans left off");
+        return ret;
+    }
+
     PdmFlags flags{};
     flags.pump1 = 1;
     flags.pump2 = 1;
@@ -316,7 +345,7 @@ int PowerManager::enable_all()
     flags.spare_5a = 1;
     flags.spare_5a_2 = 1;
 
-    int ret = apply_flags(flags);
+    ret |= apply_flags(flags);
     if (auxiliary_initialized_)
     {
         ret |= st_wheel_.enable();

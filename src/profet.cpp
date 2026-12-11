@@ -1,5 +1,6 @@
 // profet.cpp
 #include "profet.h"
+#include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
 
 LOG_MODULE_REGISTER(profet);
@@ -84,6 +85,52 @@ int Profet::enable()
     }
     enabled_ = true;
     LOG_DBG("[%s] enabled", name_);
+    return 0;
+}
+
+int Profet::enable_cls()
+{
+    if (!initialized_)
+    {
+        LOG_ERR("[%s] not initialized", name_);
+        return -1;
+    }
+    if (enabled_)
+        return 0;
+
+    /* BTG7003A/BTG7016A enter CLS from a 22-38 kHz, 30-70% PWM at IN.
+     * Use 31.25 kHz nominal (16 us high/low) for 2,000 cycles, then hold
+     * IN high for normal operation. The ~64 ms train stays below tCLS(max)
+     * = 100 ms with margin for GPIO call overhead.
+     */
+    constexpr uint16_t CLS_CYCLES = 2000U;
+    constexpr int32_t CLS_HALF_PERIOD_US = 16;
+
+    int ret = gate_->set(false);
+    if (ret != 0)
+        return ret;
+
+    for (uint16_t cycle = 0; cycle < CLS_CYCLES; ++cycle)
+    {
+        ret = gate_->set(true);
+        if (ret != 0)
+        {
+            gate_->set(false);
+            return ret;
+        }
+        k_busy_wait(CLS_HALF_PERIOD_US);
+
+        ret = gate_->set(false);
+        if (ret != 0)
+            return ret;
+        k_busy_wait(CLS_HALF_PERIOD_US);
+    }
+
+    ret = gate_->set(true);
+    if (ret != 0)
+        return ret;
+    enabled_ = true;
+    LOG_INF("[%s] CLS startup complete; IN held high", name_);
     return 0;
 }
 
